@@ -5,7 +5,7 @@ import { SignupForm } from "@/components/auth/SignupForm";
 import { AuthShell, AuthDivider } from "@/components/auth/AuthShell";
 import { getUser } from "@/lib/auth";
 
-export const metadata = { title: "Create your account — CitizenAI" };
+export const metadata = { title: "Create your account — Citrip" };
 
 export default async function SignupPage({
   searchParams,

@@ -1,8 +1,8 @@
-# CitizenAI
+# Citrip
 
 > Your AI city companion — spend less time planning, more time exploring.
 
-CitizenAI turns a few inputs (city, date, time window, budget, who you're with, how you get around, and what you love) into a fully sequenced, weather-aware, one-day itinerary of **real venues** — in seconds. Then refine it with one tap.
+Citrip turns a few inputs (city, date, time window, budget, who you're with, how you get around, and what you love) into a fully sequenced, weather-aware, one-day itinerary of **real venues** — in seconds. Then refine it with one tap.
 
 ## How it works
 

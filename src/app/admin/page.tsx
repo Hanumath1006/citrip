@@ -36,7 +36,7 @@ import {
 } from "@/components/admin/primitives";
 import { AreaChart, BarList, StackedBar } from "@/components/admin/Charts";
 
-export const metadata = { title: "Admin overview — CitizenAI" };
+export const metadata = { title: "Admin overview — Citrip" };
 
 const STYLE_COLORS = ["#6d5efc", "#e8722c", "#12a594", "#2b8ef7"];
 

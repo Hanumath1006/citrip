@@ -1,7 +1,7 @@
 import { requireAdmin } from "@/lib/admin/auth";
 import { AdminSidebar, AdminMobileNav } from "@/components/admin/AdminNav";
 
-export const metadata = { title: "Admin — CitizenAI" };
+export const metadata = { title: "Admin — Citrip" };
 
 /**
  * Every page under /admin passes through here, so `requireAdmin()` is the

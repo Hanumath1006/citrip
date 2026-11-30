@@ -3,7 +3,7 @@ import { getBookmarks } from "@/lib/bookmarks";
 import { BookmarkCard } from "@/components/bookmarks/BookmarkCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 
-export const metadata = { title: "Favorites — CitizenAI" };
+export const metadata = { title: "Favorites — Citrip" };
 
 export default async function FavoritesPage() {
   const rows = await getBookmarks("favorites");

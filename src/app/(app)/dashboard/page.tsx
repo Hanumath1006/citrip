@@ -17,7 +17,7 @@ import { WeatherBadge } from "@/components/itinerary/WeatherBadge";
 import { Card } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 
-export const metadata = { title: "Dashboard — CitizenAI" };
+export const metadata = { title: "Dashboard — Citrip" };
 
 const RECS = [
   "Hidden coffee gems worth the detour",

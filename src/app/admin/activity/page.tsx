@@ -5,7 +5,7 @@ import { ACTION_LABELS } from "@/lib/admin/audit";
 import { dateTime } from "@/lib/admin/format";
 import { PageHeader, Panel, NoData } from "@/components/admin/primitives";
 
-export const metadata = { title: "Activity log — CitizenAI admin" };
+export const metadata = { title: "Activity log — Citrip admin" };
 
 /** Actions that changed something, highlighted apart from plain views. */
 const MUTATING = new Set(["disable_user", "enable_user", "delete_user"]);

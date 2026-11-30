@@ -1,5 +1,5 @@
 /* ──────────────────────────────────────────────────────────────
-   Shared domain types for CitizenAI.
+   Shared domain types for Citrip.
    These describe the itinerary contract between the generation
    pipeline, the API, the database, and the UI.
    ────────────────────────────────────────────────────────────── */

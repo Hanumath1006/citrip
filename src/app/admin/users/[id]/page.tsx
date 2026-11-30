@@ -25,7 +25,7 @@ import { UserActions } from "@/components/admin/UserActions";
 import { RecordView } from "@/components/admin/RecordView";
 import { Tag } from "@/components/ui/primitives";
 
-export const metadata = { title: "User — CitizenAI admin" };
+export const metadata = { title: "User — Citrip admin" };
 
 export default async function AdminUserDetailPage({
   params,

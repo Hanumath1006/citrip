@@ -3,7 +3,7 @@ import { Mail } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { ResendVerification } from "@/components/auth/ResendVerification";
 
-export const metadata = { title: "Verify your email — CitizenAI" };
+export const metadata = { title: "Verify your email — Citrip" };
 
 export default async function VerifyEmailPage({
   searchParams,

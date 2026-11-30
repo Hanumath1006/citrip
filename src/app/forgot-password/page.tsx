@@ -3,7 +3,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { getUser } from "@/lib/auth";
 
-export const metadata = { title: "Reset your password — CitizenAI" };
+export const metadata = { title: "Reset your password — Citrip" };
 
 export default async function ForgotPasswordPage({
   searchParams,

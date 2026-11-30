@@ -59,7 +59,7 @@ function AdminMark() {
       </span>
       <span className="leading-tight">
         <span className="block text-[0.95rem] font-semibold tracking-tight text-white">
-          CitizenAI
+          Citrip
         </span>
         <span className="block text-[0.7rem] text-white/50">Admin console</span>
       </span>

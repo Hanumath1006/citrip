@@ -17,12 +17,12 @@ const features = [
   {
     icon: Compass,
     title: "One optimized plan",
-    body: "Tell us where, when, your budget and vibe. CitizenAI sequences the whole day — stops, timing and travel between them.",
+    body: "Tell us where, when, your budget and vibe. Citrip sequences the whole day — stops, timing and travel between them.",
   },
   {
     icon: Wand2,
     title: "Change the vibe",
-    body: "Too packed? Too expensive? Tap once and CitizenAI rebuilds the plan.",
+    body: "Too packed? Too expensive? Tap once and Citrip rebuilds the plan.",
   },
   {
     icon: CloudSun,
@@ -42,7 +42,7 @@ const features = [
   {
     icon: MapPin,
     title: "Built around your group",
-    body: "Solo adventure, date night, family day, or weekend with friends — CitizenAI adapts.",
+    body: "Solo adventure, date night, family day, or weekend with friends — Citrip adapts.",
   },
 ];
 
@@ -87,7 +87,7 @@ export default async function Home() {
               <span className="text-faint">More time exploring.</span>
             </h1>
             <p className="mt-6 max-w-md text-lg leading-relaxed text-muted">
-              CitizenAI builds a smart, optimized local itinerary from your
+              Citrip builds a smart, optimized local itinerary from your
               interests, budget, time and travel style in seconds. No more
               juggling Google Maps, Reddit, TikTok, Yelp, and weather apps just to plan one afternoon.
             </p>
@@ -214,7 +214,7 @@ export default async function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-faint sm:flex-row">
           <Logo />
-          <p>© {new Date().getFullYear()} CitizenAI. Explore more, plan less.</p>
+          <p>© {new Date().getFullYear()} Citrip. Explore more, plan less.</p>
         </div>
       </footer>
     </div>

@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/primitives";
 import { PlannerForm } from "@/components/planner/PlannerForm";
 import type { Budget, Transport, TravelStyle } from "@/lib/types";
 
-export const metadata = { title: "Plan an outing — CitizenAI" };
+export const metadata = { title: "Plan an outing — Citrip" };
 
 export default async function PlanPage({
   searchParams,

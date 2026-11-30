@@ -11,7 +11,7 @@ import {
 } from "@/components/admin/primitives";
 import { AreaChart, BarList } from "@/components/admin/Charts";
 
-export const metadata = { title: "Usage & costs — CitizenAI admin" };
+export const metadata = { title: "Usage & costs — Citrip admin" };
 
 export default async function AdminUsagePage() {
   const db = await adminDb();

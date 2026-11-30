@@ -10,9 +10,9 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "CitizenAI — Your AI city companion",
+  title: "Citrip — Your AI city companion",
   description:
-    "Spend less time planning, more time exploring. CitizenAI builds a smart, optimized local itinerary from your interests, budget, time and travel style — in seconds.",
+    "Spend less time planning, more time exploring. Citrip builds a smart, optimized local itinerary from your interests, budget, time and travel style — in seconds.",
 };
 
 export default function RootLayout({

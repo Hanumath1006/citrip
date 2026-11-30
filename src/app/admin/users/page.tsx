@@ -4,7 +4,7 @@ import { getAdminUsers, startOfUtcDay } from "@/lib/admin/queries";
 import { PageHeader, Panel, StatCard } from "@/components/admin/primitives";
 import { UsersTable } from "@/components/admin/UsersTable";
 
-export const metadata = { title: "Users — CitizenAI admin" };
+export const metadata = { title: "Users — Citrip admin" };
 
 export default async function AdminUsersPage() {
   const db = await adminDb();

@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/primitives";
 import { ProfileForm } from "@/components/profile/ProfileForm";
 import { SignOutButton } from "@/components/app/SignOutButton";
 
-export const metadata = { title: "Profile — CitizenAI" };
+export const metadata = { title: "Profile — Citrip" };
 
 export default async function ProfilePage() {
   const [profile, user] = await Promise.all([getProfile(), getUser()]);

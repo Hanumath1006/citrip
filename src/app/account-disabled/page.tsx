@@ -2,13 +2,13 @@ import { ShieldAlert } from "lucide-react";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { SignOutButton } from "@/components/app/SignOutButton";
 
-export const metadata = { title: "Account disabled — CitizenAI" };
+export const metadata = { title: "Account disabled — Citrip" };
 
 export default function AccountDisabledPage() {
   return (
     <AuthShell
       title="Account disabled"
-      subtitle="This CitizenAI account has been turned off by an administrator."
+      subtitle="This Citrip account has been turned off by an administrator."
     >
       <div className="mt-8 space-y-6">
         <div className="flex items-start gap-3 rounded-xl border border-line bg-surface-raised px-4 py-4 text-sm">
@@ -23,7 +23,7 @@ export default function AccountDisabledPage() {
         </div>
 
         <p className="text-sm text-muted">
-          If you think this is a mistake, reply to any CitizenAI email and
+          If you think this is a mistake, reply to any Citrip email and
           we&apos;ll take a look.
         </p>
 

@@ -3,7 +3,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { ResetPasswordForm } from "@/components/auth/ResetPasswordForm";
 import { getUser } from "@/lib/auth";
 
-export const metadata = { title: "Set a new password — CitizenAI" };
+export const metadata = { title: "Set a new password — Citrip" };
 
 export default async function ResetPasswordPage() {
   // Reaching this page requires the recovery session created by /auth/confirm.
@@ -14,7 +14,7 @@ export default async function ResetPasswordPage() {
   return (
     <AuthShell
       title="Set a new password"
-      subtitle="Choose a new password for your CitizenAI account."
+      subtitle="Choose a new password for your Citrip account."
     >
       <ResetPasswordForm />
     </AuthShell>

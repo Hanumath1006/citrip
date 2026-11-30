@@ -4,7 +4,7 @@ import { getUser } from "@/lib/auth";
 import { Card } from "@/components/ui/primitives";
 import { SignOutButton } from "@/components/app/SignOutButton";
 
-export const metadata = { title: "Settings — CitizenAI" };
+export const metadata = { title: "Settings — Citrip" };
 
 export default async function SettingsPage() {
   const user = await getUser();

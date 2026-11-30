@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { AuthShell, AuthDivider } from "@/components/auth/AuthShell";
 import { getUser } from "@/lib/auth";
 
-export const metadata = { title: "Sign in — CitizenAI" };
+export const metadata = { title: "Sign in — Citrip" };
 
 const ERRORS: Record<string, string> = {
   auth: "We couldn't sign you in. Please try again.",

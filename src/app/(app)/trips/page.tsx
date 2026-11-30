@@ -4,7 +4,7 @@ import { TripCard } from "@/components/trips/TripCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Button } from "@/components/ui/Button";
 
-export const metadata = { title: "My Trips — CitizenAI" };
+export const metadata = { title: "My Trips — Citrip" };
 
 export default async function TripsPage() {
   const trips = await getTrips();

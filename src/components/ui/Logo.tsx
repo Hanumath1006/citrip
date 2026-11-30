@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-/** The CitizenAI compass mark + wordmark. */
+/** The Citrip compass mark + wordmark. */
 export function Logo({
   href = "/",
   showTagline = false,
@@ -52,7 +52,7 @@ export function Logo({
             onDark ? "text-white" : "text-ink"
           )}
         >
-          CitizenAI
+          Citrip
         </span>
         {showTagline && (
           <span
