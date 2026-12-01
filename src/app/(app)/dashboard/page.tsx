@@ -14,6 +14,7 @@ import { countBookmarks } from "@/lib/bookmarks";
 import { getForecast } from "@/lib/weather";
 import { TripCard } from "@/components/trips/TripCard";
 import { WeatherBadge } from "@/components/itinerary/WeatherBadge";
+import { DataAttribution } from "@/components/ui/Attribution";
 import { Card } from "@/components/ui/primitives";
 import { Button } from "@/components/ui/Button";
 
@@ -174,6 +175,7 @@ export default async function DashboardPage() {
                 </span>
                 <WeatherBadge weather={weather} />
               </div>
+              <DataAttribution weather className="mt-3" />
             </Card>
           )}
 

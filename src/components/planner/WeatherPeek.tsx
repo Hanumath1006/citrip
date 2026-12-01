@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import type { WeatherSummary } from "@/lib/types";
 import { WeatherBadge, iconFor } from "@/components/itinerary/WeatherBadge";
+import { DataAttribution } from "@/components/ui/Attribution";
 
 interface DayForecast {
   date: string;
@@ -102,11 +103,14 @@ export function WeatherPeek({
   if (known.length === 1) {
     const singleDay = (endDate || date) === date;
     return (
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        <WeatherBadge weather={known[0].weather} />
-        <span className="text-xs text-faint">
-          {singleDay ? "on the day" : "on your first day"}
-        </span>
+      <div className="pt-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <WeatherBadge weather={known[0].weather} />
+          <span className="text-xs text-faint">
+            {singleDay ? "on the day" : "on your first day"}
+          </span>
+        </div>
+        <DataAttribution weather className="mt-1.5" />
       </div>
     );
   }
@@ -138,6 +142,7 @@ export function WeatherPeek({
           Later days are beyond the forecast window.
         </p>
       )}
+      <DataAttribution weather className="mt-1.5" />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import type { Budget, Transport } from "@/lib/types";
 import { titleCase, dateRangeLabel } from "@/lib/utils";
 import { Tag } from "@/components/ui/primitives";
 import { TripDoneToggle } from "@/components/trips/CompleteTripButton";
+import { PhotoCredit } from "@/components/ui/Attribution";
 
 /**
  * The card carries its own "mark done" control, so an outing can be filed
@@ -28,13 +29,16 @@ export function TripCard({ trip }: { trip: TripSummary }) {
 
       <div className="relative h-40 bg-line-soft">
         {trip.coverPhoto ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={trip.coverPhoto}
-            alt=""
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-            loading="lazy"
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={trip.coverPhoto}
+              alt=""
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              loading="lazy"
+            />
+            <PhotoCredit photoUrl={trip.coverPhoto} />
+          </>
         ) : (
           <div className="flex h-full items-center justify-center text-faint">
             <MapPin className="h-8 w-8" />

@@ -269,7 +269,11 @@ export async function generateItinerary(
         lat: match?.lat ?? null,
         lng: match?.lng ?? null,
         rating: match?.rating ?? null,
-        photoUrl: photoProxyUrl(match?.photoName ?? null),
+        photoUrl: photoProxyUrl(
+          match?.photoName ?? null,
+          1200,
+          match?.photoAuthor ?? null
+        ),
         mapsUrl:
           match?.mapsUrl ??
           `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(

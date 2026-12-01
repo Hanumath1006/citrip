@@ -23,6 +23,8 @@ export interface PlaceMatch {
   lng: number | null;
   rating: number | null;
   photoName: string | null; // Google photo resource name
+  /** Author credit Google requires to be shown alongside the photo. */
+  photoAuthor: { name: string; uri: string | null } | null;
   mapsUrl: string | null;
   openingPeriods: OpeningPeriod[] | null;
   weekdayText: string[] | null; // Google weekdayDescriptions (Monday-first)
@@ -92,6 +94,9 @@ export async function findPlace(
     }
 
     const hours = p.regularOpeningHours;
+    // `places.photos` in the field mask already includes authorAttributions,
+    // so the credit costs nothing extra.
+    const author = p.photos?.[0]?.authorAttributions?.[0];
     return {
       placeId: p.id,
       name: p.displayName?.text ?? query,
@@ -100,6 +105,9 @@ export async function findPlace(
       lng: p.location?.longitude ?? null,
       rating: typeof p.rating === "number" ? p.rating : null,
       photoName: p.photos?.[0]?.name ?? null,
+      photoAuthor: author?.displayName
+        ? { name: String(author.displayName), uri: author.uri ?? null }
+        : null,
       mapsUrl: p.googleMapsUri ?? null,
       openingPeriods: Array.isArray(hours?.periods) ? hours.periods : null,
       weekdayText: Array.isArray(hours?.weekdayDescriptions)
@@ -122,10 +130,22 @@ export async function findPlace(
 /**
  * Build the URL to our own photo proxy so the API key never reaches the
  * browser. Returns null when there is no photo.
+ *
+ * The author credit is appended as `by` / `byUri` so it persists wherever
+ * the URL does (see src/lib/photoCredit.ts). The proxy ignores both.
  */
-export function photoProxyUrl(photoName: string | null, width = 1200) {
+export function photoProxyUrl(
+  photoName: string | null,
+  width = 1200,
+  author: PlaceMatch["photoAuthor"] = null
+) {
   if (!photoName) return null;
-  return `/api/photo?name=${encodeURIComponent(photoName)}&w=${width}`;
+  const params = new URLSearchParams({ name: photoName, w: String(width) });
+  if (author?.name) {
+    params.set("by", author.name.slice(0, 80));
+    if (author.uri) params.set("byUri", author.uri);
+  }
+  return `/api/photo?${params.toString()}`;
 }
 
 /** Fetch the raw photo bytes from Google (used by the proxy route). */

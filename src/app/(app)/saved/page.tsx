@@ -2,6 +2,7 @@ import { Bookmark } from "lucide-react";
 import { getBookmarks } from "@/lib/bookmarks";
 import { BookmarkCard } from "@/components/bookmarks/BookmarkCard";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { DataAttribution } from "@/components/ui/Attribution";
 
 export const metadata = { title: "Saved Places — Citrip" };
 
@@ -26,11 +27,14 @@ export default async function SavedPage() {
           />
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {rows.map((r) => (
-            <BookmarkCard key={r.id} row={r} kind="saved" />
-          ))}
-        </div>
+        <>
+          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {rows.map((r) => (
+              <BookmarkCard key={r.id} row={r} kind="saved" />
+            ))}
+          </div>
+          <DataAttribution google className="mt-6" />
+        </>
       )}
     </div>
   );

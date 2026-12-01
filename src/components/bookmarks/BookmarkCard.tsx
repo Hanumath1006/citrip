@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MapPin, X, ExternalLink } from "lucide-react";
 import type { PlaceBookmarkRow } from "@/lib/supabase/database.types";
 import { Tag } from "@/components/ui/primitives";
+import { PhotoCredit } from "@/components/ui/Attribution";
 
 export function BookmarkCard({
   row,
@@ -30,13 +31,16 @@ export function BookmarkCard({
     <div className="group overflow-hidden rounded-[var(--radius-card)] border border-line bg-surface shadow-[var(--shadow-card)]">
       <div className="relative h-36 bg-line-soft">
         {row.photo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={row.photo_url}
-            alt={row.name}
-            className="h-full w-full object-cover"
-            loading="lazy"
-          />
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={row.photo_url}
+              alt={row.name}
+              className="h-full w-full object-cover"
+              loading="lazy"
+            />
+            <PhotoCredit photoUrl={row.photo_url} />
+          </>
         ) : (
           <div className="flex h-full items-center justify-center text-faint">
             <MapPin className="h-7 w-7" />

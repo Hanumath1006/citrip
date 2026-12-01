@@ -28,6 +28,7 @@ import {
   DayItinerary,
   DayNav,
 } from "@/components/itinerary/DayItinerary";
+import { DataAttribution } from "@/components/ui/Attribution";
 import { RefinementBar } from "@/components/itinerary/RefinementBar";
 import { WeatherBadge } from "@/components/itinerary/WeatherBadge";
 import { Button } from "@/components/ui/Button";
@@ -296,6 +297,7 @@ export function ResultClient() {
             />
           ))}
         </div>
+        <DataAttribution google weather className="mt-2" />
       </div>
 
       {/* Save */}

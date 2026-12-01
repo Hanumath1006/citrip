@@ -13,6 +13,7 @@ import { DayItinerary, DayNav } from "@/components/itinerary/DayItinerary";
 import { WeatherBadge } from "@/components/itinerary/WeatherBadge";
 import { DeleteTripButton } from "@/components/trips/DeleteTripButton";
 import { CompleteTripButton } from "@/components/trips/CompleteTripButton";
+import { DataAttribution } from "@/components/ui/Attribution";
 
 export default async function TripDetailPage({
   params,
@@ -101,6 +102,7 @@ export default async function TripDetailPage({
           />
         ))}
       </div>
+      <DataAttribution google weather className="mt-2" />
 
       {/* Closing action, reached by scrolling past the last stop. */}
       <div className="mt-8">

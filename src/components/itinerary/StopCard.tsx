@@ -12,6 +12,7 @@ import type { ItineraryStop } from "@/lib/types";
 import { formatTime, formatDuration, formatCostRange } from "@/lib/utils";
 import { Tag } from "@/components/ui/primitives";
 import { BookmarkButtons } from "@/components/itinerary/BookmarkButtons";
+import { PhotoCredit } from "@/components/ui/Attribution";
 
 export function StopCard({
   stop,
@@ -50,6 +51,7 @@ export function StopCard({
                   className="h-full w-full object-cover"
                   loading="lazy"
                 />
+                <PhotoCredit photoUrl={stop.photoUrl} />
                 <div className="absolute left-3 top-3">
                   <Tag tone="neutral" className="bg-white/90 backdrop-blur">
                     {stop.isIndoor ? (
