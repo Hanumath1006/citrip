@@ -39,6 +39,7 @@ export function ResultClient() {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<string | null>(null);
+  const [limited, setLimited] = useState(false);
   const [result, setResult] = useState<StoredResult | null>(null);
   const [refining, setRefining] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -59,7 +60,11 @@ export function ResultClient() {
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        throw new Error(body.error || "Failed to generate itinerary.");
+        const err = new Error(body.error || "Failed to generate itinerary.");
+        // Marks the daily cap so the error screen can drop "Try again",
+        // which would only hit the same wall.
+        if (body.code === "daily_limit") err.name = "DailyLimit";
+        throw err;
       }
       return (await res.json()) as StoredResult;
     },
@@ -93,6 +98,7 @@ export function ResultClient() {
       })
       .catch((e: Error) => {
         setError(e.message);
+        setLimited(e.name === "DailyLimit");
         setPhase("error");
       });
   }, [generate, router]);
@@ -150,6 +156,7 @@ export function ResultClient() {
       setPhase("ready");
     } catch (e) {
       setError((e as Error).message);
+      setLimited((e as Error).name === "DailyLimit");
       setPhase("error");
     }
   }
@@ -191,15 +198,25 @@ export function ResultClient() {
   if (phase === "error") {
     return (
       <div className="mx-auto max-w-md px-5 py-24 text-center">
-        <h1 className="text-xl font-semibold">We hit a snag</h1>
+        <h1 className="text-xl font-semibold">
+          {limited ? "Daily limit reached" : "We hit a snag"}
+        </h1>
         <p className="mt-2 text-muted">{error}</p>
         <div className="mt-6 flex justify-center gap-3">
-          <Button variant="secondary" href="/plan?edit=1">
-            <ArrowLeft className="h-4 w-4" /> Edit inputs
-          </Button>
-          <Button onClick={retry}>
-            <RotateCcw className="h-4 w-4" /> Try again
-          </Button>
+          {limited ? (
+            <Button variant="secondary" href="/trips">
+              <ArrowLeft className="h-4 w-4" /> Your saved trips
+            </Button>
+          ) : (
+            <>
+              <Button variant="secondary" href="/plan?edit=1">
+                <ArrowLeft className="h-4 w-4" /> Edit inputs
+              </Button>
+              <Button onClick={retry}>
+                <RotateCcw className="h-4 w-4" /> Try again
+              </Button>
+            </>
+          )}
         </div>
       </div>
     );

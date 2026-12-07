@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { generateItinerary } from "@/lib/itinerary/generate";
 import { UsageRecorder } from "@/lib/usage/recorder";
+import { checkGenerationQuota } from "@/lib/usage/quota";
 import type { PlannerInput } from "@/lib/types";
 import { MAX_TRIP_DAYS, requestedDayCount } from "@/lib/types";
 import type { PlannedItinerary } from "@/lib/ai/planner";
@@ -45,6 +46,30 @@ export async function POST(request: Request) {
   const invalid = validate(body);
   if (invalid) {
     return NextResponse.json({ error: invalid }, { status: 400 });
+  }
+
+  // Checked before any paid API call, so a capped request costs nothing.
+  const quota = await checkGenerationQuota(user.id);
+  if (!quota.allowed) {
+    const hours = Math.max(
+      1,
+      Math.ceil((quota.resetAt.getTime() - Date.now()) / 3_600_000)
+    );
+    return NextResponse.json(
+      {
+        error: `You've planned ${quota.limit} trips in the last 24 hours, which is the daily limit for now. You can plan another in about ${hours} hour${hours === 1 ? "" : "s"}.`,
+        code: "daily_limit",
+        resetAt: quota.resetAt.toISOString(),
+      },
+      {
+        status: 429,
+        headers: {
+          "Retry-After": String(
+            Math.max(1, Math.ceil((quota.resetAt.getTime() - Date.now()) / 1000))
+          ),
+        },
+      }
+    );
   }
 
   const input: PlannerInput = {
