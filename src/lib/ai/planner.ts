@@ -29,6 +29,19 @@ export interface PlannedItinerary {
   days: PlannedDay[];
 }
 
+/**
+ * Gemini refused for a reason the user can't act on. `message` is safe to
+ * show; `detail` holds Google's own wording for logs and the admin console.
+ */
+export class PlannerUnavailableError extends Error {
+  constructor(readonly detail: string) {
+    super(
+      "The planner is temporarily unavailable. Please try again in a few minutes."
+    );
+    this.name = "PlannerUnavailableError";
+  }
+}
+
 const MODEL = () => process.env.GEMINI_MODEL || "gemini-3.6-flash";
 /**
  * Optional second model to fall back to when the primary is overloaded.
@@ -409,7 +422,11 @@ export async function planItinerary(
         "The planner is busy right now — that's usually a brief spike. Try again in a moment."
       );
     }
-    throw new Error(`Gemini request failed: ${lastDetail}`);
+    // Non-transient failures (an empty prepaid balance, a revoked key, a
+    // retired model) carry Google's account and billing wording, which means
+    // nothing to a traveller. Show a neutral message and keep the real cause
+    // for the server log and the admin usage view.
+    throw new PlannerUnavailableError(`Gemini ${lastStatus}: ${lastDetail}`);
   }
 
   if (data.promptFeedback?.blockReason) {

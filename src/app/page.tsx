@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getUser } from "@/lib/auth";
 import { SiteHeader } from "@/components/marketing/SiteHeader";
 import { Button } from "@/components/ui/Button";
@@ -214,7 +215,20 @@ export default async function Home() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-5 py-8 text-sm text-faint sm:flex-row">
           <Logo />
-          <p>© {new Date().getFullYear()} Citrip. Explore more, plan less.</p>
+          <div className="flex flex-col items-center gap-2 sm:items-end">
+            <p>© {new Date().getFullYear()} Citrip. Explore more, plan less.</p>
+            <nav className="flex gap-4">
+              <Link href="/privacy" className="hover:text-ink">
+                Privacy
+              </Link>
+              <Link href="/terms" className="hover:text-ink">
+                Terms
+              </Link>
+              <a href="mailto:support@citrip.app" className="hover:text-ink">
+                Contact
+              </a>
+            </nav>
+          </div>
         </div>
       </footer>
     </div>

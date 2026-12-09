@@ -57,7 +57,15 @@ export default async function LoginPage({
       </p>
 
       <p className="mt-6 text-xs text-faint leading-relaxed">
-        By continuing you agree to our Terms and acknowledge our Privacy Policy.
+        By continuing you agree to our{" "}
+        <Link href="/terms" className="underline hover:text-ink">
+          Terms
+        </Link>{" "}
+        and acknowledge our{" "}
+        <Link href="/privacy" className="underline hover:text-ink">
+          Privacy Policy
+        </Link>
+        .
       </p>
     </AuthShell>
   );

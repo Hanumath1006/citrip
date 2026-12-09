@@ -5,7 +5,10 @@ import { UsageRecorder } from "@/lib/usage/recorder";
 import { checkGenerationQuota } from "@/lib/usage/quota";
 import type { PlannerInput } from "@/lib/types";
 import { MAX_TRIP_DAYS, requestedDayCount } from "@/lib/types";
-import type { PlannedItinerary } from "@/lib/ai/planner";
+import {
+  PlannerUnavailableError,
+  type PlannedItinerary,
+} from "@/lib/ai/planner";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -114,7 +117,9 @@ export async function POST(request: Request) {
       input,
       refined: Boolean(body.refinement),
       ok: false,
-      error: message,
+      // The admin usage view gets the provider's real reason; the user gets
+      // the neutral message below.
+      error: err instanceof PlannerUnavailableError ? err.detail : message,
     });
 
     return NextResponse.json({ error: message }, { status: 500 });
