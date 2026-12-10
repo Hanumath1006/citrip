@@ -7,6 +7,7 @@ import {
   LayoutGrid,
   Users,
   Receipt,
+  CalendarClock,
   ScrollText,
   ArrowLeft,
   Menu,
@@ -32,6 +33,7 @@ const SECTIONS: { heading?: string; items: NavItem[] }[] = [
   {
     heading: "Analytics",
     items: [
+      { href: "/admin/today", label: "Generated Today", icon: CalendarClock },
       { href: "/admin/usage", label: "Usage & Costs", icon: Receipt },
       { href: "/admin/activity", label: "Activity Log", icon: ScrollText },
     ],

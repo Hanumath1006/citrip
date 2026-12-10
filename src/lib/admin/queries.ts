@@ -744,3 +744,240 @@ export async function getProviderHealth(db: Db): Promise<ProviderHealth[]> {
     };
   });
 }
+
+/* ── one day, generation by generation ────────────────────────── */
+
+/**
+ * The "Today" view answers "what did each trip cost?" for one calendar day.
+ * Unlike the rest of this file it uses the operator's own timezone rather
+ * than UTC: a UTC day rolls over mid-evening in the Americas, which would
+ * split one evening's traffic across two "days".
+ */
+export const ADMIN_TIMEZONE = process.env.ADMIN_TIMEZONE || "America/Chicago";
+
+/** Milliseconds the zone is ahead of UTC at a given instant. */
+function tzOffsetMs(at: Date, tz: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(at);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second")
+  );
+  return asUtc - (at.getTime() - at.getMilliseconds());
+}
+
+/** "YYYY-MM-DD" of an instant as seen in the zone. */
+export function dayKeyInTz(at: Date, tz: string = ADMIN_TIMEZONE): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: tz,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(at);
+}
+
+/** Local midnight of a "YYYY-MM-DD" day in the zone, as a UTC instant. */
+function midnightInTz(y: number, m: number, d: number, tz: string): Date {
+  const guess = Date.UTC(y, m - 1, d);
+  // Two passes so a DST change between the guess and midnight still lands.
+  const first = guess - tzOffsetMs(new Date(guess), tz);
+  return new Date(guess - tzOffsetMs(new Date(first), tz));
+}
+
+export function dayRangeInTz(
+  day: string,
+  tz: string = ADMIN_TIMEZONE
+): { start: Date; end: Date } {
+  const [y, m, d] = day.split("-").map(Number);
+  return { start: midnightInTz(y, m, d, tz), end: midnightInTz(y, m, d + 1, tz) };
+}
+
+export type ProviderCosts = Record<Provider, { cost: number; calls: number; units: number }>;
+
+function emptyProviderCosts(): ProviderCosts {
+  return Object.fromEntries(
+    (Object.keys(PROVIDER_META) as Provider[]).map((p) => [
+      p,
+      { cost: 0, calls: 0, units: 0 },
+    ])
+  ) as ProviderCosts;
+}
+
+export interface DayGeneration {
+  id: string;
+  createdAt: string;
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+  avatarUrl: string | null;
+  city: string;
+  tripDate: string | null;
+  dayCount: number;
+  stopCount: number | null;
+  transport: string | null;
+  refined: boolean;
+  ok: boolean;
+  error: string | null;
+  durationMs: number | null;
+  savedTripId: string | null;
+  cost: number;
+  byProvider: ProviderCosts;
+}
+
+export interface DayReport {
+  day: string;
+  timezone: string;
+  generations: DayGeneration[];
+  succeeded: number;
+  failed: number;
+  refinements: number;
+  people: number;
+  /** Cost of the itinerary requests themselves. */
+  generationCost: number;
+  /** Photo loads and anything else not tied to one generation. */
+  standaloneCost: number;
+  photoViews: number;
+  totalCost: number;
+  avgCostPerTrip: number;
+  byProvider: ProviderCosts;
+}
+
+export async function getDayReport(db: Db, day: string): Promise<DayReport> {
+  const { start, end } = dayRangeInTz(day);
+
+  const [{ data: gens }, { data: events }] = await Promise.all([
+    db
+      .from("generations")
+      .select(
+        "id, user_id, trip_id, city, trip_date, day_count, stop_count, transport, refined, ok, error, duration_ms, cost_usd, created_at"
+      )
+      .gte("created_at", start.toISOString())
+      .lt("created_at", end.toISOString())
+      .order("created_at", { ascending: false })
+      .limit(ROW_CAP),
+    db
+      .from("api_events")
+      .select("generation_id, provider, operation, units, cost_usd")
+      .gte("created_at", start.toISOString())
+      .lt("created_at", end.toISOString())
+      .limit(ROW_CAP),
+  ]);
+
+  const genRows = gens ?? [];
+  const eventRows = events ?? [];
+
+  // Per-generation and whole-day provider totals from the call log.
+  const perGen = new Map<string, ProviderCosts>();
+  const dayTotals = emptyProviderCosts();
+  let standaloneCost = 0;
+  let photoViews = 0;
+
+  for (const e of eventRows) {
+    const provider = e.provider as Provider;
+    if (!(provider in dayTotals)) continue;
+    const cost = Number(e.cost_usd ?? 0);
+    const units = Number(e.units ?? 1);
+
+    dayTotals[provider].cost += cost;
+    dayTotals[provider].calls += 1;
+    dayTotals[provider].units += units;
+
+    const gid = e.generation_id as string | null;
+    if (!gid) {
+      standaloneCost += cost;
+      if (e.operation === "photo") photoViews += 1;
+      continue;
+    }
+    const acc = perGen.get(gid) ?? emptyProviderCosts();
+    acc[provider].cost += cost;
+    acc[provider].calls += 1;
+    acc[provider].units += units;
+    perGen.set(gid, acc);
+  }
+
+  // Names and emails for everyone who generated today.
+  const userIds = [
+    ...new Set(genRows.map((g) => g.user_id as string | null).filter(Boolean)),
+  ] as string[];
+  const [{ data: profiles }, emails] = await Promise.all([
+    userIds.length
+      ? db.from("profiles").select("id, full_name, avatar_url").in("id", userIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string | null; avatar_url: string | null }[] }),
+    userIds.length
+      ? Promise.all(
+          userIds.map(async (id) => {
+            const { data } = await db.auth.admin.getUserById(id);
+            return [id, data?.user?.email ?? null] as const;
+          })
+        )
+      : Promise.resolve([] as (readonly [string, string | null])[]),
+  ]);
+  const profileById = new Map((profiles ?? []).map((p) => [p.id as string, p]));
+  const emailById = new Map(emails);
+
+  const generations: DayGeneration[] = genRows.map((g) => {
+    const uid = (g.user_id as string) ?? null;
+    const profile = uid ? profileById.get(uid) : undefined;
+    const byProvider = perGen.get(g.id as string) ?? emptyProviderCosts();
+    const logged = (Object.keys(byProvider) as Provider[]).reduce(
+      (s, p) => s + byProvider[p].cost,
+      0
+    );
+    return {
+      id: g.id as string,
+      createdAt: g.created_at as string,
+      userId: uid,
+      userName: (profile?.full_name as string | null) ?? null,
+      userEmail: uid ? emailById.get(uid) ?? null : null,
+      avatarUrl: (profile?.avatar_url as string | null) ?? null,
+      city: g.city as string,
+      tripDate: (g.trip_date as string) ?? null,
+      dayCount: Number(g.day_count ?? 1),
+      stopCount: (g.stop_count as number) ?? null,
+      transport: (g.transport as string) ?? null,
+      refined: Boolean(g.refined),
+      ok: g.ok !== false,
+      error: (g.error as string) ?? null,
+      durationMs: (g.duration_ms as number) ?? null,
+      savedTripId: (g.trip_id as string) ?? null,
+      // Prefer the stored total; fall back to the call log if it is missing.
+      cost: Number(g.cost_usd ?? 0) || logged,
+      byProvider,
+    };
+  });
+
+  const succeeded = generations.filter((g) => g.ok);
+  const generationCost = generations.reduce((s, g) => s + g.cost, 0);
+  const priced = succeeded.filter((g) => g.cost > 0);
+
+  return {
+    day,
+    timezone: ADMIN_TIMEZONE,
+    generations,
+    succeeded: succeeded.length,
+    failed: generations.length - succeeded.length,
+    refinements: generations.filter((g) => g.refined).length,
+    people: userIds.length,
+    generationCost,
+    standaloneCost,
+    photoViews,
+    totalCost: generationCost + standaloneCost,
+    avgCostPerTrip: priced.length
+      ? priced.reduce((s, g) => s + g.cost, 0) / priced.length
+      : 0,
+    byProvider: dayTotals,
+  };
+}
