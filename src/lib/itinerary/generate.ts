@@ -9,7 +9,8 @@ import { tripDates } from "@/lib/types";
 import type { OpeningPeriod } from "@/lib/google/places";
 import { getForecastRange } from "@/lib/weather";
 import { findPlace, photoProxyUrl } from "@/lib/google/places";
-import { travelMinutes, travelMatrix } from "@/lib/google/routes";
+import { travelMinutes } from "@/lib/google/routes";
+import { estimatedMatrix } from "@/lib/itinerary/estimate";
 import { bestOrder } from "@/lib/itinerary/optimize";
 import { isOpenAt, dayHoursText, hhmmToMinutes } from "@/lib/itinerary/hours";
 import { planItinerary, type PlannedItinerary } from "@/lib/ai/planner";
@@ -40,35 +41,21 @@ function addMinutes(hhmm: string, mins: number): string {
 }
 
 /**
- * Reorder stops into the optimal travel sequence, then re-flow arrival times
- * from the first stop's start so the schedule stays consistent with the new
- * order. Returns the reordered stops and the total travel time.
+ * Re-flow arrival times through an ordered day from the first stop's
+ * anchor, using each stop's duration plus the travel to the next one.
  */
-function applyOptimizedOrder(
-  stops: ItineraryStop[],
-  order: number[],
-  matrix: number[][]
-): { stops: ItineraryStop[]; totalTravel: number } {
-  const reordered = order.map((idx) => stops[idx]);
-  let totalTravel = 0;
-  let clock = reordered[0]?.arriveTime || "";
-
-  reordered.forEach((stop, k) => {
+function reflowArrivals(stops: ItineraryStop[]) {
+  let clock = stops[0]?.arriveTime || "";
+  stops.forEach((stop, k) => {
     stop.order = k + 1;
     if (k === 0) {
       clock = stop.arriveTime; // keep the day's start anchor
-    } else {
-      const legMin = matrix[order[k - 1]][order[k]];
-      const travel = Number.isFinite(legMin) ? legMin : 0;
-      clock = addMinutes(clock, reordered[k - 1].durationMin + travel);
-      stop.arriveTime = clock;
+      return;
     }
-    const nextLeg = k < reordered.length - 1 ? matrix[order[k]][order[k + 1]] : 0;
-    stop.travelToNextMin = Number.isFinite(nextLeg) ? nextLeg : null;
-    if (k < reordered.length - 1 && Number.isFinite(nextLeg)) totalTravel += nextLeg;
+    const prev = stops[k - 1];
+    clock = addMinutes(clock, prev.durationMin + (prev.travelToNextMin ?? 0));
+    stop.arriveTime = clock;
   });
-
-  return { stops: reordered, totalTravel };
 }
 
 /**
@@ -100,24 +87,23 @@ async function buildDay(
 
   let stops = enriched;
   let optimized = false;
-  let dayTravelMin: number | undefined;
 
   const coords = enriched.map((s) =>
     s.lat != null && s.lng != null ? { lat: s.lat, lng: s.lng } : null
   );
   const allHaveCoords = coords.every((c) => c !== null);
 
+  // 1. Choose the order from free straight-line estimates (see estimate.ts).
   if (allHaveCoords && enriched.length >= 3) {
-    const matrix = await travelMatrix(
+    const matrix = estimatedMatrix(
       coords as { lat: number; lng: number }[],
-      input.transport,
-      rec
+      input.transport
     );
-    if (matrix) {
+    {
       const aiArrival = enriched.map((s) => hhmmToMinutes(s.arriveTime));
 
       // Arrival time (minutes past midnight) of each stop for a given order,
-      // re-flowed from the pinned start using durations + real travel.
+      // re-flowed from the pinned start using durations + estimated travel.
       const scheduleFor = (order: number[]): number[] => {
         const arr: number[] = [];
         let clock = aiArrival[order[0]];
@@ -149,47 +135,41 @@ async function buildDay(
         return true;
       };
 
+      // If no reorder respects both timing and hours, keep the planner's
+      // order and times.
       const { order, valid } = bestOrder(matrix, isValid);
       if (valid) {
-        const result = applyOptimizedOrder(enriched, order, matrix);
-        stops = result.stops;
-        dayTravelMin = result.totalTravel;
+        stops = order.map((idx) => enriched[idx]);
         optimized = true;
-      } else {
-        // No reorder respects both timing and hours — keep the planner's
-        // order (and its times), just refresh consecutive travel from the matrix.
-        for (let i = 0; i < enriched.length - 1; i++) {
-          const leg = matrix[i][i + 1];
-          if (Number.isFinite(leg)) enriched[i].travelToNextMin = leg;
-        }
-        enriched[enriched.length - 1].travelToNextMin = 0;
-        dayTravelMin = enriched.reduce(
-          (sum, s) => sum + (s.travelToNextMin ?? 0),
-          0
-        );
       }
     }
   }
 
-  // Fallback (transit, missing coords, or matrix unavailable): keep the AI's
-  // order and fill consecutive travel times with per-leg Routes calls.
-  if (!optimized && dayTravelMin === undefined) {
-    for (let i = 0; i < stops.length - 1; i++) {
-      const a = stops[i];
+  // 2. Real travel times, only for the legs actually travelled: n-1 Routes
+  //    requests in parallel instead of an n² matrix. A failed leg keeps the
+  //    planner's own estimate.
+  const legs = await Promise.all(
+    stops.slice(0, -1).map((a, i) => {
       const b = stops[i + 1];
-      if (a.lat != null && a.lng != null && b.lat != null && b.lng != null) {
-        const mins = await travelMinutes(
-          { lat: a.lat, lng: a.lng },
-          { lat: b.lat, lng: b.lng },
-          input.transport,
-          rec
-        );
-        if (mins != null) a.travelToNextMin = mins;
+      if (a.lat == null || a.lng == null || b.lat == null || b.lng == null) {
+        return Promise.resolve(null);
       }
-    }
-    if (stops.length) stops[stops.length - 1].travelToNextMin = 0;
-    dayTravelMin = stops.reduce((sum, s) => sum + (s.travelToNextMin ?? 0), 0);
-  }
+      return travelMinutes(
+        { lat: a.lat, lng: a.lng },
+        { lat: b.lat, lng: b.lng },
+        input.transport,
+        rec
+      );
+    })
+  );
+  legs.forEach((mins, i) => {
+    if (mins != null) stops[i].travelToNextMin = mins;
+  });
+  if (stops.length) stops[stops.length - 1].travelToNextMin = 0;
+
+  // 3. A reordered day gets its clock re-flowed from real travel times.
+  if (optimized) reflowArrivals(stops);
+  const dayTravelMin = stops.reduce((sum, s) => sum + (s.travelToNextMin ?? 0), 0);
 
   // Validate final arrival times against real opening hours and flag closures.
   for (const stop of stops) {
@@ -247,9 +227,22 @@ export async function generateItinerary(
     day.stops.map((stop, stopIdx) => ({ day, dayIdx, stop, stopIdx }))
   );
 
+  // Each Text Search is billed, so a venue that appears more than once in a
+  // trip (a hotel bar each evening, a favourite café) is looked up once.
+  const lookups = new Map<string, ReturnType<typeof findPlace>>();
+  const lookup = (name: string) => {
+    const k = name.trim().toLowerCase();
+    let p = lookups.get(k);
+    if (!p) {
+      p = findPlace(name, input.city, rec);
+      lookups.set(k, p);
+    }
+    return p;
+  };
+
   const enrichedFlat = await Promise.all(
     flat.map(async ({ dayIdx, stop: s, stopIdx }) => {
-      const match = await findPlace(s.name, input.city, rec);
+      const match = await lookup(s.name);
       const weekday = new Date(`${dates[dayIdx]}T12:00:00Z`).getUTCDay();
 
       const stop: ItineraryStop = {
