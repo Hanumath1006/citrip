@@ -3,6 +3,7 @@ import { Route, Wallet } from "lucide-react";
 import type { ItineraryDay } from "@/lib/types";
 import { formatCostRange, formatDuration } from "@/lib/utils";
 import { StopCard } from "@/components/itinerary/StopCard";
+import { DayRoute } from "@/components/itinerary/DayRoute";
 import { WeatherBadge } from "@/components/itinerary/WeatherBadge";
 
 /**
@@ -73,6 +74,8 @@ export function DayItinerary({
           </div>
         </header>
       )}
+
+      <DayRoute stops={day.stops} label={`Day ${day.dayIndex}`} />
 
       {day.stops.map((stop, i) => (
         <StopCard
