@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { CitripMark } from "@/components/brand/CitripMark";
 
 /* The admin area deliberately inverts the app's chrome — dark rail, light
    canvas — so it is never mistaken for the traveller-facing product. */
@@ -53,12 +54,7 @@ function isActive(pathname: string, href: string) {
 function AdminMark() {
   return (
     <Link href="/admin" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 place-items-center rounded-xl bg-brand text-white">
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-          <path d="M15.5 8.5 13 13l-4.5 2.5L11 11l4.5-2.5Z" fill="currentColor" />
-        </svg>
-      </span>
+      <CitripMark className="h-9 w-9 shrink-0" />
       <span className="leading-tight">
         <span className="block text-[0.95rem] font-semibold tracking-tight text-white">
           Citrip

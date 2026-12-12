@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { CitripMark } from "@/components/brand/CitripMark";
 
 /* The card shown when a Citrip link is shared in Instagram DMs, iMessage,
    WhatsApp, X and so on. Drawn in code so it stays in step with the brand. */
@@ -30,22 +31,7 @@ export default function OpengraphImage() {
       >
         <div style={{ display: "flex", flexDirection: "column", width: 600 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 16,
-                background: "#6d5efc",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              <svg viewBox="0 0 24 24" width="38" height="38" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="white" strokeWidth="1.6" />
-                <path d="M15.5 8.5 13 13l-4.5 2.5L11 11l4.5-2.5Z" fill="white" />
-              </svg>
-            </div>
+            <CitripMark size={64} />
             <div style={{ fontSize: 44, fontWeight: 700 }}>Citrip</div>
           </div>
 

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { CitripMark } from "@/components/brand/CitripMark";
 
-/** The Citrip compass mark + wordmark. */
+/** The Citrip folded-map mark + wordmark. */
 export function Logo({
   href = "/",
   showTagline = false,
@@ -26,20 +27,7 @@ export function Logo({
       href={href}
       className={cn("flex min-w-0 items-center gap-2.5", className)}
     >
-      <span
-        className={cn(
-          "grid h-9 w-9 shrink-0 place-items-center rounded-xl",
-          onDark ? "bg-brand text-white" : "bg-ink text-white"
-        )}
-      >
-        <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-          <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" />
-          <path
-            d="M15.5 8.5 13 13l-4.5 2.5L11 11l4.5-2.5Z"
-            fill="currentColor"
-          />
-        </svg>
-      </span>
+      <CitripMark className="h-9 w-9 shrink-0" />
       <span
         className={cn(
           "min-w-0 leading-tight transition-opacity duration-200",
