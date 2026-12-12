@@ -20,7 +20,9 @@
   --color-line: #e7e7ea;
   --color-line-soft: #f0f0f2;
   --color-surface: #ffffff;
-  --color-canvas: #fafafa;
+  /* A faintly sandy off-white, so white cards read as paper on a warm table
+     rather than grey on grey. */
+  --color-canvas: #f8f6f2;
   --color-canvas-warm: #f7f6f4;
 
   /* Inputs, pills and chips that need to lift off `surface`. Identical to

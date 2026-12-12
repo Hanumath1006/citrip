@@ -1,6 +1,7 @@
 import { getProfile } from "@/lib/auth";
 import { Card } from "@/components/ui/primitives";
 import { PlannerForm } from "@/components/planner/PlannerForm";
+import { MapBackdrop } from "@/components/planner/MapBackdrop";
 import type { Budget, Transport, TravelStyle } from "@/lib/types";
 
 export const metadata = { title: "Plan an outing — Citrip" };
@@ -17,18 +18,22 @@ export default async function PlanPage({
   const editing = edit === "1";
 
   return (
-    <div className="mx-auto max-w-3xl px-5 py-10">
+    // `isolate` keeps the backdrop's negative z-index inside this page
+    // instead of slipping behind the app shell's own background.
+    <div className="relative isolate overflow-x-clip">
+      <MapBackdrop />
+      <div className="mx-auto max-w-3xl px-5 py-10">
       <header className="mb-8">
         <span className="text-xs font-semibold uppercase tracking-wide text-accent">
-          {editing ? "Edit plan" : "New outing"}
+          {editing ? "Edit plan" : "New adventure"}
         </span>
         <h1 className="mt-1 text-3xl font-semibold tracking-tight">
-          {editing ? "Change your inputs" : "Let's plan something"}
+          {editing ? "Change your inputs" : "Let's plan your day out"}
         </h1>
         <p className="mt-2 text-muted">
           {editing
             ? "Adjust anything below and we'll rebuild the itinerary from scratch."
-            : "Tell us where, when, and what you love — we'll handle the rest."}
+            : "Pick a city and your vibe — we'll map out real places, the best route and the weather."}
         </p>
       </header>
 
@@ -46,6 +51,7 @@ export default async function PlanPage({
           }}
         />
       </Card>
+      </div>
     </div>
   );
 }
