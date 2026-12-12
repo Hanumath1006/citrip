@@ -10,7 +10,7 @@ export function Card({
   return (
     <div
       className={cn(
-        "rounded-[var(--radius-card)] bg-surface border border-line shadow-[var(--shadow-card)]",
+        "rounded-[var(--radius-card)] bg-surface border border-card-edge shadow-[var(--shadow-card)]",
         className
       )}
       {...props}
@@ -101,7 +101,7 @@ export const Input = React.forwardRef<
       ref={ref}
       className={cn(
         "w-full h-11 rounded-xl border border-line bg-surface-raised px-3.5 text-sm text-ink placeholder:text-faint",
-        "focus:outline-none focus:border-ink/40 focus:ring-4 focus:ring-ink/5 transition",
+        "focus:outline-none focus:border-brand/60 focus:ring-4 focus:ring-brand/10 transition",
         className
       )}
       {...props}
@@ -120,7 +120,7 @@ export const Select = React.forwardRef<
         ref={ref}
         className={cn(
           "w-full h-11 appearance-none rounded-xl border border-line bg-surface-raised px-3.5 pr-9 text-sm text-ink",
-          "focus:outline-none focus:border-ink/40 focus:ring-4 focus:ring-ink/5 transition cursor-pointer",
+          "focus:outline-none focus:border-brand/60 focus:ring-4 focus:ring-brand/10 transition cursor-pointer",
           className
         )}
         {...props}

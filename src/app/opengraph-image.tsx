@@ -78,7 +78,7 @@ export default function OpengraphImage() {
                 display: "flex",
                 alignItems: "center",
                 gap: 18,
-                background: i === 0 ? "#6d5efc" : "#1c1c21",
+                background: i === 0 ? "#d45a1e" : "#1c1c21",
                 borderRadius: 20,
                 padding: "20px 24px",
               }}
@@ -89,7 +89,7 @@ export default function OpengraphImage() {
                   height: 40,
                   borderRadius: 999,
                   background: i === 0 ? "white" : "#2c2c33",
-                  color: i === 0 ? "#6d5efc" : "white",
+                  color: i === 0 ? "#d45a1e" : "white",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -100,7 +100,7 @@ export default function OpengraphImage() {
                 {i + 1}
               </div>
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <div style={{ fontSize: 18, color: i === 0 ? "#e4e0ff" : "#9a9aa3" }}>
+                <div style={{ fontSize: 18, color: i === 0 ? "#fde3d3" : "#9a9aa3" }}>
                   {`${s.time} · ${s.tag}`}
                 </div>
                 <div style={{ fontSize: 24, fontWeight: 600, marginTop: 2 }}>{s.name}</div>
