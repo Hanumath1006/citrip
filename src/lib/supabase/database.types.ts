@@ -98,6 +98,8 @@ export interface TripRow {
   est_cost_high: number | null;
   weather: unknown | null;
   status: TripStatus;
+  /** Unguessable token for the public read-only link; null = not shared. */
+  share_token: string | null;
   created_at: string;
   updated_at: string;
 }

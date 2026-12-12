@@ -166,6 +166,8 @@ export interface Itinerary {
   weather: WeatherSummary;
   createdAt?: string;
   status?: "upcoming" | "completed";
+  /** Set while the trip has a live public link at /t/<shareToken>. */
+  shareToken?: string | null;
 }
 
 /** Every stop across every day, in trip order. */

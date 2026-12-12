@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type {
   Itinerary,
   ItineraryDay,
@@ -101,6 +101,7 @@ function toItinerary(trip: TripRow, stops: StopRow[]): Itinerary {
     weather: (trip.weather as WeatherSummary) ?? NO_WEATHER,
     createdAt: trip.created_at,
     status: trip.status,
+    shareToken: trip.share_token ?? null,
   };
 }
 
@@ -197,4 +198,36 @@ export async function getTrip(id: string): Promise<Itinerary | null> {
     .eq("trip_id", id);
 
   return toItinerary(trip as TripRow, (stops as StopRow[]) ?? []);
+}
+
+/** Share tokens are 22-char base64url strings; anything else is not one. */
+export const SHARE_TOKEN_RE = /^[A-Za-z0-9_-]{16,64}$/;
+
+/**
+ * A trip by its public share token, for the read-only /t/<token> page.
+ *
+ * Anonymous visitors have no session, so this reads with the service role,
+ * filtered strictly by token. Owner details are never selected, and the
+ * token itself is stripped from the result so the page cannot leak it
+ * anywhere it should not be.
+ */
+export async function getSharedTrip(token: string): Promise<Itinerary | null> {
+  if (!SHARE_TOKEN_RE.test(token)) return null;
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return null;
+
+  const db = createServiceClient();
+  const { data: trip } = await db
+    .from("trips")
+    .select("*")
+    .eq("share_token", token)
+    .maybeSingle();
+  if (!trip) return null;
+
+  const { data: stops } = await db
+    .from("stops")
+    .select("*")
+    .eq("trip_id", (trip as TripRow).id);
+
+  const it = toItinerary(trip as TripRow, (stops as StopRow[]) ?? []);
+  return { ...it, id: undefined, shareToken: null };
 }

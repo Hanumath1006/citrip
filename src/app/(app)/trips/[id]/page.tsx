@@ -12,6 +12,7 @@ import {
 import { DayItinerary, DayNav } from "@/components/itinerary/DayItinerary";
 import { WeatherBadge } from "@/components/itinerary/WeatherBadge";
 import { DeleteTripButton } from "@/components/trips/DeleteTripButton";
+import { ShareTripButton } from "@/components/trips/ShareTripButton";
 import { CompleteTripButton } from "@/components/trips/CompleteTripButton";
 import { DataAttribution } from "@/components/ui/Attribution";
 
@@ -36,14 +37,22 @@ export default async function TripDetailPage({
 
   return (
     <div className="mx-auto max-w-3xl px-5 py-8">
-      <div className="mb-5 flex items-center justify-between">
+      <div className="mb-5 flex items-start justify-between gap-3">
         <Link
           href="/trips"
           className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"
         >
           <ArrowLeft className="h-4 w-4" /> All trips
         </Link>
-        <DeleteTripButton id={id} />
+        <div className="flex items-start gap-2">
+          <ShareTripButton
+            id={id}
+            title={it.title}
+            city={it.input.city}
+            initialToken={it.shareToken ?? null}
+          />
+          <DeleteTripButton id={id} />
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3 text-sm text-faint">

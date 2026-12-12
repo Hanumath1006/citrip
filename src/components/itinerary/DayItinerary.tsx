@@ -19,12 +19,15 @@ export function DayItinerary({
   showHeader,
   favoritedPlaceIds,
   savedPlaceIds,
+  readOnly = false,
 }: {
   day: ItineraryDay;
   city: string;
   showHeader: boolean;
   favoritedPlaceIds?: ReadonlySet<string>;
   savedPlaceIds?: ReadonlySet<string>;
+  /** Shared-link view: hide per-user actions like favourite/save. */
+  readOnly?: boolean;
 }) {
   const dayCost = formatCostRange(day.estCostLow, day.estCostHigh);
 
@@ -79,6 +82,7 @@ export function DayItinerary({
           city={city}
           favoritedPlaceIds={favoritedPlaceIds}
           savedPlaceIds={savedPlaceIds}
+          readOnly={readOnly}
         />
       ))}
     </section>

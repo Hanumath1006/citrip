@@ -20,6 +20,7 @@ export function StopCard({
   city,
   favoritedPlaceIds,
   savedPlaceIds,
+  readOnly = false,
 }: {
   stop: ItineraryStop;
   isLast: boolean;
@@ -27,6 +28,8 @@ export function StopCard({
   /** Place ids the user has already favourited/saved, for initial state. */
   favoritedPlaceIds?: ReadonlySet<string>;
   savedPlaceIds?: ReadonlySet<string>;
+  /** Hide favourite/save, which need the viewer's own account. */
+  readOnly?: boolean;
 }) {
   return (
     <div className="relative">
@@ -77,6 +80,7 @@ export function StopCard({
                   <span className="text-sm font-semibold text-ink">
                     {formatTime(stop.arriveTime)}
                   </span>
+                  {!readOnly && (
                   <BookmarkButtons
                     stop={stop}
                     city={city}
@@ -87,6 +91,7 @@ export function StopCard({
                       stop.placeId && savedPlaceIds?.has(stop.placeId)
                     )}
                   />
+                  )}
                 </div>
               </div>
 

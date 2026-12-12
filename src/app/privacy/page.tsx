@@ -145,6 +145,11 @@ export default function PrivacyPage() {
       <ul>
         <li>You can edit your profile and delete trips and places in the app.</li>
         <li>
+          If you share a trip, anyone with its link can view that trip (its
+          title, dates, city and stops, but not your name or email). You can
+          turn a link off at any time with &ldquo;Stop sharing&rdquo;.
+        </li>
+        <li>
           You can ask for a copy of your data, a correction, or deletion of your
           account and everything in it by emailing {mail} from the address on
           your account. We respond within 30 days.
