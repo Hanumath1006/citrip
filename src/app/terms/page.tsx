@@ -69,8 +69,9 @@ export default function TermsPage() {
         <li>resell Citrip or its content without our written permission.</li>
       </ul>
       <p>
-        To keep Citrip free and fast for everyone we limit how many itineraries
-        each account can create per day. We may change those limits.
+        To keep Citrip free and fast for everyone, the free plan includes a
+        limited number of new itineraries each month and a limited number of
+        changes to each one. We may change those limits.
       </p>
 
       <h2>5. Third-party services and content</h2>

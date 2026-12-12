@@ -52,18 +52,29 @@ export function ResultClient() {
   const [savedPlaceIds, setSavedPlaceIds] = useState<Set<string>>(new Set());
 
   const generate = useCallback(
-    async (input: PlannerInput, refinement?: string, previous?: PlannedItinerary) => {
+    async (
+      input: PlannerInput,
+      refinement?: string,
+      previous?: PlannedItinerary,
+      baseGenerationId?: string | null
+    ) => {
       const res = await fetch("/api/itinerary", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...input, refinement, previous }),
+        body: JSON.stringify({
+          ...input,
+          refinement,
+          previous,
+          baseGenerationId: baseGenerationId ?? undefined,
+        }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         const err = new Error(body.error || "Failed to generate itinerary.");
-        // Marks the daily cap so the error screen can drop "Try again",
-        // which would only hit the same wall.
-        if (body.code === "daily_limit") err.name = "DailyLimit";
+        // Marks the free-plan caps so the UI can drop "Try again", which
+        // would only hit the same wall.
+        if (body.code === "monthly_limit") err.name = "MonthlyLimit";
+        if (body.code === "refine_limit") err.name = "RefineLimit";
         throw err;
       }
       return (await res.json()) as StoredResult;
@@ -95,10 +106,12 @@ export function ResultClient() {
         saveResult(r);
         setResult(r);
         setPhase("ready");
+        // Updates the free-plan meter in the app shell.
+        router.refresh();
       })
       .catch((e: Error) => {
         setError(e.message);
-        setLimited(e.name === "DailyLimit");
+        setLimited(e.name === "MonthlyLimit");
         setPhase("error");
       });
   }, [generate, router]);
@@ -134,12 +147,23 @@ export function ResultClient() {
     setRefining(true);
     setError(null);
     try {
-      const r = await generate(inputRef.current, text, result.plan);
+      const r = await generate(
+        inputRef.current,
+        text,
+        result.plan,
+        result.baseGenerationId ?? result.generationId
+      );
       saveResult(r);
       setResult(r);
       setSaved(null);
+      router.refresh();
     } catch (e) {
       setError((e as Error).message);
+      if ((e as Error).name === "RefineLimit") {
+        const capped = { ...result, refinesLeft: 0 };
+        saveResult(capped);
+        setResult(capped);
+      }
     } finally {
       setRefining(false);
     }
@@ -154,9 +178,10 @@ export function ResultClient() {
       saveResult(r);
       setResult(r);
       setPhase("ready");
+      router.refresh();
     } catch (e) {
       setError((e as Error).message);
-      setLimited((e as Error).name === "DailyLimit");
+      setLimited((e as Error).name === "MonthlyLimit");
       setPhase("error");
     }
   }
@@ -199,7 +224,7 @@ export function ResultClient() {
     return (
       <div className="mx-auto max-w-md px-5 py-24 text-center">
         <h1 className="text-xl font-semibold">
-          {limited ? "Daily limit reached" : "We hit a snag"}
+          {limited ? "That's this month's free trips 🎉" : "We hit a snag"}
         </h1>
         <p className="mt-2 text-muted">{error}</p>
         <div className="mt-6 flex justify-center gap-3">
@@ -284,7 +309,12 @@ export function ResultClient() {
 
       {/* Refinement */}
       <div className="mt-6">
-        <RefinementBar onRefine={refine} busy={refining} editHref="/plan?edit=1" />
+        <RefinementBar
+          onRefine={refine}
+          busy={refining}
+          editHref="/plan?edit=1"
+          refinesLeft={result?.refinesLeft}
+        />
       </div>
 
       {error && (

@@ -1,4 +1,5 @@
-import { getProfile } from "@/lib/auth";
+import { getProfile, getUser } from "@/lib/auth";
+import { getFreePlanUsage, resetLabel } from "@/lib/usage/quota";
 import { Card } from "@/components/ui/primitives";
 import { PlannerForm } from "@/components/planner/PlannerForm";
 import { MapBackdrop } from "@/components/planner/MapBackdrop";
@@ -11,7 +12,16 @@ export default async function PlanPage({
 }: {
   searchParams: Promise<{ edit?: string }>;
 }) {
-  const [profile, { edit }] = await Promise.all([getProfile(), searchParams]);
+  const [profile, user, { edit }] = await Promise.all([
+    getProfile(),
+    getUser(),
+    searchParams,
+  ]);
+  const usage = user ? await getFreePlanUsage(user.id) : null;
+  const outOfTrips =
+    usage && !usage.unlimited && usage.left === 0
+      ? `You've used your ${usage.limit} free trips this month. More unlock on ${resetLabel(usage.resetAt)} — your saved trips are still here.`
+      : null;
 
   // ?edit=1 means "change the plan I just got" rather than "start fresh", so
   // the form restores the inputs that produced it instead of profile defaults.
@@ -40,6 +50,7 @@ export default async function PlanPage({
       <Card className="p-6 sm:p-8">
         <PlannerForm
           prefillFromSession={editing}
+          blockedReason={outOfTrips}
           defaults={{
             city: profile?.home_city ?? "",
             budget: (profile?.default_budget as Budget) ?? undefined,

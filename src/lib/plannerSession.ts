@@ -29,6 +29,11 @@ export interface StoredResult {
   plan: PlannedItinerary;
   /** Links the saved trip back to the generation that produced it. */
   generationId?: string | null;
+  /** The original (unrefined) generation; refinements count against it. */
+  baseGenerationId?: string | null;
+  /** Free-plan allowance after this result; null = unlimited (admins). */
+  tripsLeft?: number | null;
+  refinesLeft?: number | null;
 }
 
 interface Envelope<T> {

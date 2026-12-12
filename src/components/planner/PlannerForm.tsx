@@ -89,6 +89,7 @@ const ICON_PILL = "inline-flex items-center gap-1.5";
 export function PlannerForm({
   defaults,
   prefillFromSession = false,
+  blockedReason = null,
 }: {
   defaults?: Partial<PlannerInput> & { city?: string };
   /**
@@ -97,6 +98,8 @@ export function PlannerForm({
    * opens on exactly what produced that plan rather than a blank slate.
    */
   prefillFromSession?: boolean;
+  /** Set when the free plan is used up; shown instead of planning. */
+  blockedReason?: string | null;
 }) {
   const router = useRouter();
   const today = new Date().toISOString().slice(0, 10);
@@ -356,6 +359,12 @@ export function PlannerForm({
 
       {/* The live region stays mounted so screen readers are already watching
           it when an error appears; one inserted with its text isn't announced. */}
+      {blockedReason && (
+        <p className="rounded-xl bg-brand-soft px-4 py-3 text-sm text-ink-soft">
+          {blockedReason}
+        </p>
+      )}
+
       <div aria-live="polite">
         {error && (
           <p className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-600">
@@ -365,7 +374,7 @@ export function PlannerForm({
       </div>
 
       <div className={cn("flex justify-end pt-2")}>
-        <Button type="submit" size="lg" disabled={submitting}>
+        <Button type="submit" size="lg" disabled={submitting || Boolean(blockedReason)}>
           {submitting
             ? "Mapping your day…"
             : multiDay

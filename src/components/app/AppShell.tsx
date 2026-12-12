@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Sidebar } from "@/components/app/Sidebar";
 import { MobileTopBar } from "@/components/app/MobileTopBar";
 import { cn } from "@/lib/utils";
+import { FreePlanMeter, type MeterUsage } from "@/components/app/FreePlanMeter";
 
 /**
  * Desktop shell that owns the sidebar's pinned state.
@@ -23,9 +24,12 @@ const PIN_KEY = "citizenai:sidebar:pinned";
 
 export function AppShell({
   isAdmin,
+  usage,
   children,
 }: {
   isAdmin: boolean;
+  /** Free-plan allowance; null for admins and anyone without a limit. */
+  usage: MeterUsage | null;
   children: React.ReactNode;
 }) {
   const [pinned, setPinned] = useState(false);
@@ -62,6 +66,7 @@ export function AppShell({
       <Sidebar isAdmin={isAdmin} pinned={pinned} onTogglePin={togglePin} />
       <div className="flex min-h-screen min-w-0 flex-col">
         <MobileTopBar isAdmin={isAdmin} />
+        {usage && <FreePlanMeter usage={usage} />}
         <main className="flex-1">{children}</main>
       </div>
     </div>

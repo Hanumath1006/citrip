@@ -128,6 +128,8 @@ export class UsageRecorder implements CallRecorder {
     /** Days planned. The biggest single driver of what a generation costs. */
     dayCount?: number;
     refined?: boolean;
+    /** For a refinement: the original generation it adjusts. */
+    baseGenerationId?: string | null;
     ok: boolean;
     error?: string;
   }): Promise<string | null> {
@@ -152,6 +154,7 @@ export class UsageRecorder implements CallRecorder {
           interests: meta.input.interests,
           stop_count: meta.stopCount ?? null,
           refined: meta.refined ?? false,
+          base_generation_id: meta.baseGenerationId ?? null,
           ok: meta.ok,
           error: meta.error?.slice(0, 500) ?? null,
           duration_ms: Date.now() - this.startedAt,

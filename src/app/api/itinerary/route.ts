@@ -2,7 +2,12 @@ import { NextResponse } from "next/server";
 import { getUser } from "@/lib/auth";
 import { generateItinerary } from "@/lib/itinerary/generate";
 import { UsageRecorder } from "@/lib/usage/recorder";
-import { checkGenerationQuota } from "@/lib/usage/quota";
+import {
+  checkRefine,
+  getFreePlanUsage,
+  refinesPerTrip,
+  resetLabel,
+} from "@/lib/usage/quota";
 import type { PlannerInput } from "@/lib/types";
 import { MAX_TRIP_DAYS, requestedDayCount } from "@/lib/types";
 import {
@@ -16,6 +21,8 @@ export const maxDuration = 60;
 interface Body extends PlannerInput {
   refinement?: string;
   previous?: PlannedItinerary;
+  /** The original generation a refinement adjusts, for the per-trip allowance. */
+  baseGenerationId?: string;
 }
 
 function validate(b: Partial<Body>): string | null {
@@ -51,29 +58,43 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: invalid }, { status: 400 });
   }
 
-  // Checked before any paid API call, so a capped request costs nothing.
-  const quota = await checkGenerationQuota(user.id);
-  if (!quota.allowed) {
-    const hours = Math.max(
-      1,
-      Math.ceil((quota.resetAt.getTime() - Date.now()) / 3_600_000)
-    );
+  // Free-plan allowance, checked before any paid API call so a capped
+  // request costs nothing. A refinement of a known trip draws on that
+  // trip's refine allowance; anything else uses up one of the month's trips.
+  const refine = body.refinement
+    ? await checkRefine(user.id, body.baseGenerationId)
+    : null;
+
+  if (refine?.kind === "limit") {
     return NextResponse.json(
       {
-        error: `You've planned ${quota.limit} trips in the last 24 hours, which is the daily limit for now. You can plan another in about ${hours} hour${hours === 1 ? "" : "s"}.`,
-        code: "daily_limit",
-        resetAt: quota.resetAt.toISOString(),
+        error: `You've used the ${refine.limit} free changes for this plan. To change it again, edit the inputs to plan a fresh trip.`,
+        code: "refine_limit",
+      },
+      { status: 429 }
+    );
+  }
+
+  const countsAsTrip = !refine || refine.kind === "as_new_trip";
+  const usage = await getFreePlanUsage(user.id);
+  if (countsAsTrip && !usage.unlimited && usage.left <= 0) {
+    return NextResponse.json(
+      {
+        error: `You've used your ${usage.limit} free trips for this month. More unlock on ${resetLabel(usage.resetAt)}. Your saved trips are still here.`,
+        code: "monthly_limit",
+        resetAt: usage.resetAt.toISOString(),
       },
       {
         status: 429,
         headers: {
           "Retry-After": String(
-            Math.max(1, Math.ceil((quota.resetAt.getTime() - Date.now()) / 1000))
+            Math.max(1, Math.ceil((usage.resetAt.getTime() - Date.now()) / 1000))
           ),
         },
       }
     );
   }
+  const baseGenerationId = refine?.kind === "ok" ? refine.baseGenerationId : null;
 
   const input: PlannerInput = {
     city: body.city.trim(),
@@ -103,11 +124,31 @@ export async function POST(request: Request) {
       input,
       stopCount: itinerary.days.reduce((n, d) => n + d.stops.length, 0),
       dayCount: itinerary.days.length,
-      refined: Boolean(body.refinement),
+      // A refinement with no valid base was charged as a new trip, so it is
+      // recorded as one; otherwise the monthly count would miss it.
+      refined: !countsAsTrip,
+      baseGenerationId,
       ok: true,
     });
 
-    return NextResponse.json({ itinerary, plan, generationId });
+    return NextResponse.json({
+      itinerary,
+      plan,
+      generationId,
+      // Refinements keep pointing at the original trip; a fresh plan is its
+      // own base.
+      baseGenerationId: baseGenerationId ?? generationId,
+      tripsLeft: usage.unlimited
+        ? null
+        : Math.max(0, usage.left - (countsAsTrip ? 1 : 0)),
+      refinesLeft: countsAsTrip
+        ? usage.unlimited
+          ? null
+          : refinesPerTrip()
+        : refine?.kind === "ok"
+          ? refine.left
+          : null,
+    });
   } catch (err) {
     const message =
       err instanceof Error ? err.message : "Failed to generate itinerary.";
@@ -115,7 +156,8 @@ export async function POST(request: Request) {
 
     await rec.flush({
       input,
-      refined: Boolean(body.refinement),
+      refined: !countsAsTrip,
+      baseGenerationId,
       ok: false,
       // The admin usage view gets the provider's real reason; the user gets
       // the neutral message below.
