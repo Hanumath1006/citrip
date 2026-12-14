@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CityInput } from "@/components/planner/CityInput";
 import {
   MapPin,
   Calendar,
@@ -196,19 +197,10 @@ export function PlannerForm({
         <Label className={QUESTION}>
           <MapPin className="h-4 w-4 text-brand" /> Where are we headed?
         </Label>
-        <Input
+        <CityInput
           value={city}
-          onChange={(e) => setCity(e.target.value)}
+          onChange={setCity}
           placeholder="Type any city — Barcelona, Dallas, Tokyo…"
-          autoFocus
-          // A destination, not the user's own address: keep the browser's
-          // contact/address autofill and password-manager icons out of it.
-          name="destination"
-          autoComplete="off"
-          data-1p-ignore
-          data-lpignore="true"
-          data-bwignore
-          data-form-type="other"
         />
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <span className="mr-1 text-xs text-faint">Popular:</span>

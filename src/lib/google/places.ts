@@ -177,3 +177,64 @@ export async function fetchPhotoBytes(
     return { body: null, statusCode: null };
   }
 }
+
+export interface CitySuggestion {
+  placeId: string;
+  /** "Frisco" */
+  main: string;
+  /** "TX, USA" */
+  secondary: string;
+}
+
+/**
+ * City suggestions for the planner's destination box, from Places
+ * Autocomplete (New) limited to cities. Returns [] on any failure so the
+ * field keeps working as a plain text box.
+ */
+export async function suggestCities(
+  input: string
+): Promise<{ suggestions: CitySuggestion[]; statusCode: number | null }> {
+  const apiKey = key();
+  if (!apiKey) return { suggestions: [], statusCode: null };
+  try {
+    const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": apiKey,
+        "X-Goog-FieldMask":
+          "suggestions.placePrediction.placeId,suggestions.placePrediction.structuredFormat",
+      },
+      body: JSON.stringify({
+        input,
+        includedPrimaryTypes: ["(cities)"],
+        languageCode: "en",
+      }),
+      // Same prefix, same answer: let repeat lookups come from cache.
+      next: { revalidate: 60 * 60 * 24 },
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      console.error(
+        `[places] autocomplete failed — HTTP ${res.status}: ${detail.slice(0, 300)}`
+      );
+      return { suggestions: [], statusCode: res.status };
+    }
+    const data = await res.json();
+    const suggestions: CitySuggestion[] = [];
+    for (const s of data?.suggestions ?? []) {
+      const p = s?.placePrediction;
+      const main = p?.structuredFormat?.mainText?.text;
+      if (!p?.placeId || !main) continue;
+      suggestions.push({
+        placeId: p.placeId,
+        main: String(main),
+        secondary: String(p.structuredFormat?.secondaryText?.text ?? ""),
+      });
+    }
+    return { suggestions: suggestions.slice(0, 5), statusCode: res.status };
+  } catch (err) {
+    console.error("[places] autocomplete threw:", err);
+    return { suggestions: [], statusCode: null };
+  }
+}

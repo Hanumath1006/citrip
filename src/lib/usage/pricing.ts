@@ -39,6 +39,10 @@ export const PRICING = {
   get placesTextSearch() {
     return rate("PRICE_PLACES_TEXT_SEARCH", 0.035);
   },
+  /** Places Autocomplete (New) request, billed per request without a session. */
+  get placesAutocomplete() {
+    return rate("PRICE_PLACES_AUTOCOMPLETE", 0.00283);
+  },
   /** Places Photo media fetch. */
   get placesPhoto() {
     return rate("PRICE_PLACES_PHOTO", 0.007);
