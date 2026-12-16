@@ -145,6 +145,10 @@ export default function PrivacyPage() {
       <ul>
         <li>You can edit your profile and delete trips and places in the app.</li>
         <li>
+          You can delete your whole account any time in Settings → Delete
+          account.
+        </li>
+        <li>
           If you share a trip, anyone with its link can view that trip (its
           title, dates, city and stops, but not your name or email). You can
           turn a link off at any time with &ldquo;Stop sharing&rdquo;.

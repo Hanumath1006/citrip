@@ -3,6 +3,7 @@ import { CreditCard, UserCog, ShieldCheck } from "lucide-react";
 import { getUser } from "@/lib/auth";
 import { Card } from "@/components/ui/primitives";
 import { SignOutButton } from "@/components/app/SignOutButton";
+import { DeleteAccountCard } from "@/components/app/DeleteAccountCard";
 
 export const metadata = { title: "Settings — Citrip" };
 
@@ -62,6 +63,8 @@ export default async function SettingsPage() {
             Soon
           </span>
         </Card>
+
+        <DeleteAccountCard />
       </div>
     </div>
   );
