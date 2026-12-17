@@ -6,7 +6,7 @@ import { createServiceClient } from "@/lib/supabase/server";
  *
  * A plan costs real money (Places, Routes, Gemini), so guests get:
  *   - one plan per browser (a cookie set on success),
- *   - one plan per network per day (a salted IP hash, never the raw IP),
+ *   - three plans per network per day (a salted IP hash, never the raw IP),
  *   - a single day only, and no refinements,
  *   - and an app-wide daily cap (GUEST_DAILY_CAP, default 10; 0 turns
  *     guest plans off), which bounds the worst case even if bots ignore the
@@ -19,7 +19,10 @@ import { createServiceClient } from "@/lib/supabase/server";
 export const GUEST_COOKIE = "citrip_guest_used";
 export const GUEST_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 
-const PER_NETWORK_PER_DAY = 1;
+// More than one: campus, office and café Wi-Fi put many people behind a
+// single IP. The cookie still limits each browser, and the daily cap
+// bounds the total, so this only has to slow down cookie-clearing.
+const PER_NETWORK_PER_DAY = 3;
 
 export function guestDailyCap(): number {
   const raw = Number(process.env.GUEST_DAILY_CAP);
