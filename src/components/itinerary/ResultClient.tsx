@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Route,
   CalendarDays,
+  Sparkles,
 } from "lucide-react";
 import type { PlannerInput } from "@/lib/types";
 import { isOptimized, totalTravelMin } from "@/lib/types";
@@ -22,6 +23,8 @@ import {
   loadInput,
   loadResult,
   saveResult,
+  stashForSignup,
+  restoreFromSignup,
   type StoredResult,
 } from "@/lib/plannerSession";
 import {
@@ -35,8 +38,14 @@ import { Button } from "@/components/ui/Button";
 
 type Phase = "loading" | "ready" | "error";
 
-export function ResultClient() {
+/** Where a guest goes to save their plan; the plan is parked first. */
+const SIGNUP_TO_SAVE = `/signup?next=${encodeURIComponent("/plan/result?save=1")}`;
+
+export function ResultClient({ isGuest = false }: { isGuest?: boolean }) {
   const router = useRouter();
+  // Set when we arrive back from signing up to save a guest plan.
+  const wantsSave = useRef(false);
+  const [needsSignup, setNeedsSignup] = useState(false);
   const [phase, setPhase] = useState<Phase>("loading");
   const [error, setError] = useState<string | null>(null);
   const [limited, setLimited] = useState(false);
@@ -75,6 +84,9 @@ export function ResultClient() {
         // would only hit the same wall.
         if (body.code === "monthly_limit") err.name = "MonthlyLimit";
         if (body.code === "refine_limit") err.name = "RefineLimit";
+        if (["guest_used", "guest_busy", "signup_required"].includes(body.code)) {
+          err.name = "SignupRequired";
+        }
         throw err;
       }
       return (await res.json()) as StoredResult;
@@ -86,6 +98,14 @@ export function ResultClient() {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
+
+    if (!isGuest) {
+      // Coming back from sign-up with a parked guest plan: restore it and
+      // save it, rather than generating (and charging for) a new one.
+      restoreFromSignup();
+      wantsSave.current =
+        new URLSearchParams(window.location.search).get("save") === "1";
+    }
 
     const input = loadInput();
     if (!input) {
@@ -112,14 +132,16 @@ export function ResultClient() {
       .catch((e: Error) => {
         setError(e.message);
         setLimited(e.name === "MonthlyLimit");
+        setNeedsSignup(e.name === "SignupRequired");
         setPhase("error");
       });
-  }, [generate, router]);
+  }, [generate, router, isGuest]);
 
   // Which venues the traveller has already bookmarked, so the hearts on a
   // freshly generated itinerary reflect reality. Best-effort: a failure here
   // just means the controls start empty, which is recoverable by clicking.
   useEffect(() => {
+    if (isGuest) return; // nothing bookmarked without an account
     let cancelled = false;
     (async () => {
       const load = async (kind: "favorites" | "saved") => {
@@ -140,7 +162,12 @@ export function ResultClient() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isGuest]);
+
+  function goSignUp() {
+    stashForSignup();
+    router.push(SIGNUP_TO_SAVE);
+  }
 
   async function refine(text: string) {
     if (!inputRef.current || !result) return;
@@ -218,17 +245,38 @@ export function ResultClient() {
     }
   }
 
+  // Auto-save once a parked guest plan is back on screen after sign-up.
+  useEffect(() => {
+    if (phase === "ready" && wantsSave.current) {
+      wantsSave.current = false;
+      void save();
+    }
+    // save() reads current state; running once on "ready" is the intent.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
   if (phase === "loading") return <GeneratingState />;
 
   if (phase === "error") {
     return (
       <div className="mx-auto max-w-md px-5 py-24 text-center">
         <h1 className="text-xl font-semibold">
-          {limited ? "That's this month's free trips 🎉" : "We hit a snag"}
+          {limited
+            ? "That's this month's free trips 🎉"
+            : needsSignup
+              ? "Sign up to keep planning ✨"
+              : "We hit a snag"}
         </h1>
         <p className="mt-2 text-muted">{error}</p>
         <div className="mt-6 flex justify-center gap-3">
-          {limited ? (
+          {needsSignup ? (
+            <>
+              <Button variant="secondary" href="/login?next=/plan">
+                Log in
+              </Button>
+              <Button href="/signup?next=/plan">Sign up free</Button>
+            </>
+          ) : limited ? (
             <Button variant="secondary" href="/trips">
               <ArrowLeft className="h-4 w-4" /> Your saved trips
             </Button>
@@ -308,7 +356,33 @@ export function ResultClient() {
       )}
 
       {/* Refinement */}
-      <div className="mt-6">
+      {isGuest && (
+        <div className="mt-6 rounded-[var(--radius-card)] border border-brand/30 bg-brand-soft/70 p-5">
+          <p className="flex items-center gap-2 font-semibold text-ink">
+            <Sparkles className="h-4 w-4 text-brand" /> Like this plan?
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">
+            Save it to a free account to keep it, share it with friends and
+            change anything you want, plus 3 new plans every month.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Button onClick={goSignUp}>
+              <Bookmark className="h-4 w-4" /> Save my trip, it&apos;s free
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                stashForSignup();
+                router.push(`/login?next=${encodeURIComponent("/plan/result?save=1")}`);
+              }}
+            >
+              I have an account
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <div className={isGuest ? "hidden" : "mt-6"}>
         <RefinementBar
           onRefine={refine}
           busy={refining}
@@ -341,6 +415,7 @@ export function ResultClient() {
               showHeader={multiDay}
               favoritedPlaceIds={favoritedPlaceIds}
               savedPlaceIds={savedPlaceIds}
+              readOnly={isGuest}
             />
           ))}
         </div>
@@ -351,7 +426,7 @@ export function ResultClient() {
       <div className="sticky bottom-4 mt-2 flex justify-center">
         <Button
           size="lg"
-          onClick={save}
+          onClick={isGuest ? goSignUp : save}
           disabled={saving || !!saved}
           className="shadow-[var(--shadow-float)]"
         >

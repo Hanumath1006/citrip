@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAccountState, touchLastSeen } from "@/lib/auth";
 import { AppShell } from "@/components/app/AppShell";
+import { GuestShell } from "@/components/app/GuestShell";
 import { getFreePlanUsage, resetLabel } from "@/lib/usage/quota";
 
 export default async function AppLayout({
@@ -8,9 +9,10 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  // Belt-and-suspenders: middleware already guards these routes.
+  // Middleware gates every page in this group except the planner, which
+  // visitors may try without an account.
   const account = await getAccountState();
-  if (!account) redirect("/login");
+  if (!account) return <GuestShell>{children}</GuestShell>;
 
   // An admin can disable an account mid-session. The Supabase-side ban stops
   // token refresh, but an already-issued token stays valid until it expires,

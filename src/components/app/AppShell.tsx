@@ -5,6 +5,7 @@ import { Sidebar } from "@/components/app/Sidebar";
 import { MobileTopBar } from "@/components/app/MobileTopBar";
 import { cn } from "@/lib/utils";
 import { FreePlanMeter, type MeterUsage } from "@/components/app/FreePlanMeter";
+import { PendingTripRestorer } from "@/components/app/PendingTripRestorer";
 
 /**
  * Desktop shell that owns the sidebar's pinned state.
@@ -67,6 +68,7 @@ export function AppShell({
       <div className="flex min-h-screen min-w-0 flex-col">
         <MobileTopBar isAdmin={isAdmin} />
         {usage && <FreePlanMeter usage={usage} />}
+        <PendingTripRestorer />
         <main className="flex-1">{children}</main>
       </div>
     </div>

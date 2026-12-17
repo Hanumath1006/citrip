@@ -91,6 +91,7 @@ export function PlannerForm({
   defaults,
   prefillFromSession = false,
   blockedReason = null,
+  guest = false,
 }: {
   defaults?: Partial<PlannerInput> & { city?: string };
   /**
@@ -100,7 +101,9 @@ export function PlannerForm({
    */
   prefillFromSession?: boolean;
   /** Set when the free plan is used up; shown instead of planning. */
-  blockedReason?: string | null;
+  blockedReason?: React.ReactNode;
+  /** Trying Citrip without an account: single-day plans only. */
+  guest?: boolean;
 }) {
   const router = useRouter();
   const today = new Date().toISOString().slice(0, 10);
@@ -145,7 +148,9 @@ export function PlannerForm({
     setInterests(saved.interests ?? []);
   }, [prefillFromSession]);
 
-  const dayCount = requestedDayCount(date, endDate);
+  // Guests get a single day; their end date is pinned to the start.
+  const lastDay = guest ? date : endDate;
+  const dayCount = requestedDayCount(date, lastDay);
   const multiDay = dayCount > 1;
 
   /** Keep the range coherent: moving the start past the end drags the end with it. */
@@ -176,7 +181,7 @@ export function PlannerForm({
     const input: PlannerInput = {
       city: city.trim(),
       date,
-      endDate,
+      endDate: lastDay,
       timeStart,
       timeEnd,
       budget,
@@ -244,18 +249,21 @@ export function PlannerForm({
             <span className="text-faint">—</span>
             <Input
               type="date"
-              value={endDate}
+              value={lastDay}
               min={date}
               onChange={(e) => setEndDate(e.target.value)}
+              disabled={guest}
               aria-label="Last day"
             />
           </div>
           <p className="text-xs text-faint">
-            {multiDay
+            {guest
+              ? "Your free preview is a single day. Sign up free to plan multi-day trips."
+              : multiDay
               ? `${dayCount}-day trip — you'll get a plan for each day.`
               : "Same day for a single outing, or pick a later end date for a trip."}
           </p>
-          <WeatherPeek city={city} date={date} endDate={endDate} />
+          <WeatherPeek city={city} date={date} endDate={lastDay} />
         </div>
         <div className="space-y-2">
           <Label className={QUESTION}>

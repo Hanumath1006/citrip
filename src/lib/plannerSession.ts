@@ -103,6 +103,50 @@ export function loadResult(): StoredResult | null {
   return isStoredResult(data) ? data : null;
 }
 
+/* A guest who signs up to save their plan may leave this tab (email
+   confirmation opens a new one), and sessionStorage is per tab. So the plan
+   is parked in localStorage for a day and picked up after sign-in. */
+const PENDING_KEY = "citrip:pending-save";
+const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+
+export function stashForSignup() {
+  try {
+    const input = sessionStorage.getItem(INPUT_KEY);
+    const result = sessionStorage.getItem(RESULT_KEY);
+    if (!input || !result) return;
+    localStorage.setItem(
+      PENDING_KEY,
+      JSON.stringify({ at: Date.now(), input, result })
+    );
+  } catch {
+    // Storage blocked: they'll just plan again after signing up.
+  }
+}
+
+/** Moves a parked plan back into this tab. True if there was one. */
+export function restoreFromSignup(): boolean {
+  try {
+    const raw = localStorage.getItem(PENDING_KEY);
+    if (!raw) return false;
+    localStorage.removeItem(PENDING_KEY);
+    const p = JSON.parse(raw) as { at: number; input: string; result: string };
+    if (!p?.at || Date.now() - p.at > PENDING_TTL_MS) return false;
+    sessionStorage.setItem(INPUT_KEY, p.input);
+    sessionStorage.setItem(RESULT_KEY, p.result);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function hasPendingSave(): boolean {
+  try {
+    return Boolean(localStorage.getItem(PENDING_KEY));
+  } catch {
+    return false;
+  }
+}
+
 export function clearResult() {
   try {
     sessionStorage.removeItem(RESULT_KEY);

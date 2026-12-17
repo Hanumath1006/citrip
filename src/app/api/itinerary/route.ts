@@ -8,6 +8,11 @@ import {
   refinesPerTrip,
   resetLabel,
 } from "@/lib/usage/quota";
+import {
+  checkGuest,
+  GUEST_COOKIE,
+  GUEST_COOKIE_MAX_AGE,
+} from "@/lib/usage/guest";
 import type { PlannerInput } from "@/lib/types";
 import { MAX_TRIP_DAYS, requestedDayCount } from "@/lib/types";
 import {
@@ -40,11 +45,99 @@ function validate(b: Partial<Body>): string | null {
   return null;
 }
 
+function toInput(body: Body): PlannerInput {
+  return {
+    city: body.city.trim(),
+    date: body.date,
+    endDate: body.endDate || body.date,
+    timeStart: body.timeStart,
+    timeEnd: body.timeEnd,
+    budget: body.budget,
+    travelStyle: body.travelStyle,
+    transport: body.transport,
+    interests: body.interests ?? [],
+  };
+}
+
+const SIGNUP_CTA = "Sign up free — it takes a few seconds.";
+
+/**
+ * One plan without an account, kept cheap: single day, no refinements, one
+ * per visitor and a hard app-wide daily cap (see lib/usage/guest.ts).
+ */
+async function guestPlan(request: Request, body: Body) {
+  if (body.refinement) {
+    return NextResponse.json(
+      { error: `To change this plan, save it to a free account. ${SIGNUP_CTA}`, code: "signup_required" },
+      { status: 401 }
+    );
+  }
+  if ((body.endDate || body.date) !== body.date) {
+    return NextResponse.json(
+      { error: `Multi-day trips need a free account. ${SIGNUP_CTA}`, code: "signup_required" },
+      { status: 401 }
+    );
+  }
+
+  const used = request.headers.get("cookie")?.includes(`${GUEST_COOKIE}=`) ?? false;
+  const check = await checkGuest(request, used);
+  if (check.kind === "used") {
+    return NextResponse.json(
+      { error: `You've had your free preview. Sign up free for 3 plans every month.`, code: "guest_used" },
+      { status: 429 }
+    );
+  }
+  if (check.kind === "busy") {
+    return NextResponse.json(
+      { error: `Free previews are full for today. ${SIGNUP_CTA}`, code: "guest_busy" },
+      { status: 429 }
+    );
+  }
+
+  const input = toInput(body);
+  const rec = new UsageRecorder(null);
+  try {
+    const { itinerary, plan } = await generateItinerary(input, { rec });
+    const generationId = await rec.flush({
+      input,
+      stopCount: itinerary.days.reduce((n, d) => n + d.stops.length, 0),
+      dayCount: itinerary.days.length,
+      guestIpHash: check.ipHash,
+      ok: true,
+    });
+    const res = NextResponse.json({
+      itinerary,
+      plan,
+      generationId,
+      baseGenerationId: generationId,
+      guest: true,
+      tripsLeft: null,
+      refinesLeft: null,
+    });
+    res.cookies.set(GUEST_COOKIE, "1", {
+      httpOnly: true,
+      secure: true,
+      sameSite: "lax",
+      path: "/",
+      maxAge: GUEST_COOKIE_MAX_AGE,
+    });
+    return res;
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : "Failed to generate itinerary.";
+    console.error("Guest itinerary generation failed:", err);
+    await rec.flush({
+      input,
+      guestIpHash: check.ipHash,
+      ok: false,
+      error: err instanceof PlannerUnavailableError ? err.detail : message,
+    });
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
+
 export async function POST(request: Request) {
   const user = await getUser();
-  if (!user) {
-    return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
-  }
 
   let body: Body;
   try {
@@ -57,6 +150,8 @@ export async function POST(request: Request) {
   if (invalid) {
     return NextResponse.json({ error: invalid }, { status: 400 });
   }
+
+  if (!user) return guestPlan(request, body);
 
   // Free-plan allowance, checked before any paid API call so a capped
   // request costs nothing. A refinement of a known trip draws on that
@@ -96,17 +191,7 @@ export async function POST(request: Request) {
   }
   const baseGenerationId = refine?.kind === "ok" ? refine.baseGenerationId : null;
 
-  const input: PlannerInput = {
-    city: body.city.trim(),
-    date: body.date,
-    endDate: body.endDate || body.date,
-    timeStart: body.timeStart,
-    timeEnd: body.timeEnd,
-    budget: body.budget,
-    travelStyle: body.travelStyle,
-    transport: body.transport,
-    interests: body.interests ?? [],
-  };
+  const input = toInput(body);
 
   // Tracks every third-party call this request makes so the admin dashboard
   // can price it. Flushed once below, on both the success and failure paths —

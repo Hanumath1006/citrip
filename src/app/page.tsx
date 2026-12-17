@@ -93,9 +93,9 @@ export default async function Home() {
               juggling Google Maps, Reddit, TikTok, Yelp, and weather apps just to plan one afternoon.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-5">
-              <Button href={authed ? "/plan" : "/login?next=/plan"} size="lg">
+              <Button href="/plan" size="lg">
                 <Sparkles className="h-4 w-4" />
-                Plan my outing
+                Try it free, no sign-up
               </Button>
               <a
                 href="#how"
@@ -196,12 +196,12 @@ export default async function Home() {
             Ready to plan your next outing?
           </h2>
           <p className="mx-auto mt-3 max-w-lg text-white/70">
-            Sign in with Google and get your first optimized itinerary in
+            Try your first plan free, no sign-up needed. It takes about ten
             seconds.
           </p>
           <div className="mt-8 flex justify-center">
             <Button
-              href={authed ? "/plan" : "/login?next=/plan"}
+              href="/plan"
               size="lg"
               variant="secondary"
             >

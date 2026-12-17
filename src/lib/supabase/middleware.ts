@@ -1,11 +1,16 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** Routes that require an authenticated session. */
+/**
+ * Routes that require an authenticated session.
+ *
+ * /plan is deliberately absent: visitors can try one plan without an
+ * account (the API enforces the guest limits). The (app) layout gives them a
+ * guest frame, and every other page in that group is still gated here.
+ */
 const PROTECTED_PREFIXES = [
   "/admin",
   "/dashboard",
-  "/plan",
   "/trips",
   "/favorites",
   "/saved",

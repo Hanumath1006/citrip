@@ -130,6 +130,8 @@ export class UsageRecorder implements CallRecorder {
     refined?: boolean;
     /** For a refinement: the original generation it adjusts. */
     baseGenerationId?: string | null;
+    /** Set for a no-account preview: the salted IP hash used for its caps. */
+    guestIpHash?: string | null;
     ok: boolean;
     error?: string;
   }): Promise<string | null> {
@@ -155,6 +157,8 @@ export class UsageRecorder implements CallRecorder {
           stop_count: meta.stopCount ?? null,
           refined: meta.refined ?? false,
           base_generation_id: meta.baseGenerationId ?? null,
+          is_guest: Boolean(meta.guestIpHash),
+          ip_hash: meta.guestIpHash ?? null,
           ok: meta.ok,
           error: meta.error?.slice(0, 500) ?? null,
           duration_ms: Date.now() - this.startedAt,
